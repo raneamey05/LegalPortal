@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RightsGuard | Interactive Legal Portal</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --primary: #1e40af; 
+            --accent: #3b82f6; 
+            --bg: #f8fafc; 
+            --card-bg: #ffffff;
+        }
+        
+        body { 
+            background-color: var(--bg); 
+            font-family: 'Inter', sans-serif; 
+            color: #1e293b; 
+            padding-bottom: 50px; 
+        }
+        
+        .hero {
+            background: linear-gradient(135deg, #0f172a 0%, #1e40af 100%);
+            color: white; 
+            padding: 100px 0; 
+            border-bottom: 5px solid var(--accent);
+            margin-bottom: 60px;
+        }
+
+        .search-container { max-width: 800px; margin: -60px auto 40px; }
+        
+        .right-card {
+            border: none; 
+            border-radius: 16px; 
+            transition: all 0.3s ease;
+            height: 100%; 
+            overflow: hidden;
+            background: var(--card-bg);
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+        
+        .right-card:hover { 
+            transform: translateY(-10px); 
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); 
+        }
+
+        .card-img-top {
+            height: 180px;
+            object-fit: cover;
+            background: #e2e8f0;
+        }
+        
+        .icon-circle {
+            width: 50px; height: 50px; 
+            background: #eff6ff; color: var(--primary);
+            border-radius: 12px; display: flex; 
+            align-items: center; justify-content: center;
+            font-size: 1.2rem; margin-bottom: 1rem;
+        }
+
+        /* Chatbot UI */
+        #chat-widget { position: fixed; bottom: 30px; right: 30px; width: 400px; z-index: 1000; }
+        #chat-window {
+            display: none; background: white; border-radius: 20px;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.2); overflow: hidden;
+            flex-direction: column; border: 1px solid #e2e8f0;
+        }
+        .chat-header { 
+            background: var(--primary); color: white; padding: 20px; 
+            display: flex; justify-content: space-between; align-items: center; 
+        }
+        #chat-messages { height: 450px; overflow-y: auto; padding: 20px; background: #f1f5f9; display: flex; flex-direction: column; }
+        .bot-msg, .user-msg { margin-bottom: 15px; padding: 12px 18px; border-radius: 18px; max-width: 85%; font-size: 0.95rem; line-height: 1.5; }
+        .bot-msg { background: white; align-self: flex-start; border-bottom-left-radius: 2px; color: #334155; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .user-msg { background: var(--primary); color: white; align-self: flex-end; border-bottom-right-radius: 2px; }
+        .chat-input-area { padding: 15px; border-top: 1px solid #e2e8f0; display: flex; background: white; align-items: center; }
+        .quick-btn { font-size: 0.8rem; margin: 4px; border-radius: 20px; padding: 6px 12px; transition: 0.2s; }
+        
+        /* Chatbot Overlay Fix */
+        #chat-toggle { 
+            width: 65px; height: 65px; padding: 0; overflow: hidden; border: none; 
+            display: flex; align-items: center; justify-content: center;
+            position: absolute; bottom: 0; right: 0;
+            transition: opacity 0.2s ease;
+        }
+        #chat-toggle img { width: 100%; height: 100%; object-fit: cover; }
+        
+        /* Send Button Visual Fix */
+        .btn-send-fixed {
+            background-color: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            padding: 8px 15px;
+            transition: all 0.2s;
+            border-radius: 10px;
+        }
+        .btn-send-fixed:hover { background-color: #e2e8f0; border-color: var(--primary); }
+        .send-btn-img { width: 22px; height: 22px; object-fit: contain; filter: brightness(0.2); }
+    </style>
+</head>
+<body>
+
+    <header class="hero text-center">
+        <div class="container">
+            <h1 class="display-3 fw-bold mb-3">Citizen Rights Portal</h1>
+            <p class="fs-5 opacity-75">Your interactive gateway to understanding and defending your legal protections.</p>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="search-container">
+            <div class="input-group input-group-lg shadow-lg" style="border-radius: 15px; overflow: hidden;">
+                <span class="input-group-text bg-white border-0 ps-4"><i class="fas fa-search text-muted"></i></span>
+                <input type="text" id="rightsSearch" class="form-control border-0 py-4" placeholder="Search rights, keywords, or categories...">
+            </div>
+        </div>
+
+        <div class="row g-4" id="rightsGrid"></div>
+        <div id="noResults" class="text-center py-5 d-none">
+            <i class="fas fa-folder-open fa-3x text-muted mb-3"></i>
+            <h3 class="text-muted">No matching rights found.</h3>
+        </div>
+    </div>
+
+    <div class="modal fade" id="infoModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+                <div class="modal-header bg-primary text-white border-0 py-4">
+                    <h5 class="modal-title fw-bold" id="modalTitle"></h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-5" id="modalBody"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="chat-widget">
+        <div id="chat-window" class="flex-column">
+            <div class="chat-header">
+                <div>
+                    <h6 class="mb-0 fw-bold"><i class="fas fa-balance-scale me-2"></i> Rights Assistant</h6>
+                    <small class="opacity-75">Online | Legal AI Guide</small>
+                </div>
+                <button class="btn btn-sm text-white" onclick="toggleChat()"><i class="fas fa-times"></i></button>
+            </div>
+            <div id="chat-messages">
+                <div class="bot-msg">Welcome. Describe a situation you are facing, or select a common issue below. I can help you understand your legal standing.</div>
+                <div class="d-flex flex-wrap mb-3" id="quick-actions"></div>
+            </div>
+            <div class="chat-input-area">
+                <input type="text" id="userQuery" class="form-control me-2" placeholder="Tell me what happened...">
+                <button class="btn btn-send-fixed d-flex align-items-center justify-content-center" onclick="handleInput()">
+                    <img src="https://cdn-icons-png.flaticon.com/512/3682/3682321.png" class="send-btn-img" alt="Send">
+                </button>
+            </div>
+        </div>
+        <button id="chat-toggle" class="btn btn-primary rounded-circle shadow-lg" onclick="toggleChat()">
+            <img src="https://cdn-icons-png.flaticon.com/512/8943/8943377.png" alt="Chat Bot">
+        </button>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const rightsData = [
+            { title: "Workplace Rights", icon: "fa-briefcase", cat: "Employment", img: "https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=500&q=80", content: ["Guaranteed fair minimum wage", "Right to a safe and healthy workplace", "Protection against workplace harassment", "Right to form labor unions"] },
+            { title: "Digital Privacy", icon: "fa-user-lock", cat: "Privacy", img: "https://images.unsplash.com/photo-1563986768609-322da13575f3?auto=format&fit=crop&w=500&q=80", content: ["Data protection and encryption rights", "Right to be forgotten on search engines", "Notification of personal data breaches"] },
+            { title: "Due Process", icon: "fa-gavel", cat: "Legal", img: "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=500&q=80", content: ["Right to a state-provided lawyer", "Presumption of innocence (Innocent until proven guilty)", "Right to a fair and speedy public trial"] },
+            { title: "Housing Rights", icon: "fa-home", cat: "Property", img: "https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=500&q=80", content: ["Protection from eviction without court order", "Right to basic utilities (water/heat/electricity)", "Fair housing regardless of race or identity"] },
+            { title: "Education Rights", icon: "fa-graduation-cap", cat: "Social", img: "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=800&q=80", content: ["Free access to public primary education", "Equal support for students with special needs", "Right to a school environment free from violence"] },
+            { title: "Consumer Rights", icon: "fa-shopping-cart", cat: "Commercial", img: "https://images.unsplash.com/photo-1557821552-17105176677c?auto=format&fit=crop&w=500&q=80", content: ["Right to refund for defective goods", "Protection from misleading advertisements", "Access to product safety information"] },
+            { title: "Healthcare Privacy", icon: "fa-hand-holding-medical", cat: "Health", img: "https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=800&q=80", content: ["Strict doctor-patient confidentiality", "Right to informed consent for treatments", "Access to your own medical records at any time"] },
+            { title: "Environmental Rights", icon: "fa-leaf", cat: "Public", img: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=500&q=80", content: ["Right to clean air and potable water", "Public participation in environmental decisions", "Right to report and halt local pollution"] },
+            { title: "Voting Rights", icon: "fa-vote-yea", cat: "Civic", img: "https://images.unsplash.com/photo-1540910419892-4a36d2c3266c?auto=format&fit=crop&w=800&q=80", content: ["Access to secret ballots", "Freedom from voter intimidation", "Reasonable accessibility at polling stations", "Protection from discriminatory voting barriers"] }
+        ];
+
+        const situationData = [
+            { id: "eviction", label: "My landlord is kicking me out.", response: "<strong>Housing Protection:</strong> A landlord cannot legally remove you without a formal court order. If locks are changed, contact your local Housing Authority." },
+            { id: "unpaid", label: "My boss isn't paying me.", response: "<strong>Wage Theft:</strong> You are entitled to pay for all hours worked. File a claim with the Department of Labor if pay is withheld." },
+            { id: "police", label: "I was stopped by the police.", response: "<strong>Constitutional Rights:</strong> Ask 'Am I free to go?'. You have the right to remain silent and have an attorney." },
+            { id: "bullying", label: "There is bullying at school.", response: "<strong>Safe Education:</strong> Schools must provide safety. Report incidents in writing to the principal immediately." },
+            { id: "data", label: "My personal data was leaked.", response: "<strong>Digital Privacy:</strong> You have a right to notification. Monitor your credit and change passwords immediately." },
+            { id: "medical", label: "Doctor shared my info.", response: "<strong>Health Privacy:</strong> Doctors cannot share info without consent. File a complaint with HHS regarding HIPAA." },
+            { id: "scam", label: "I bought something broken.", response: "<strong>Consumer Protection:</strong> You are entitled to a repair, replacement, or refund for defective products under warranty laws." },
+            { id: "protest", label: "I want to protest safely.", response: "<strong>Freedom of Assembly:</strong> You can protest in public. Police cannot seize your phone without a warrant." },
+            { id: "discrimination", label: "I'm being treated unfairly.", response: "<strong>Anti-Discrimination:</strong> Treatment based on race or gender is illegal. Document incidents and contact the EEOC." },
+            { id: "overtime", label: "I'm working too many hours.", response: "<strong>Labor Rights:</strong> Hours over 40/week usually require 1.5x pay. Check local labor laws for your role." }
+        ];
+
+        document.getElementById('rightsSearch').addEventListener('input', function(e) {
+            const query = e.target.value.toLowerCase();
+            const filtered = rightsData.filter(r => 
+                r.title.toLowerCase().includes(query) || 
+                r.cat.toLowerCase().includes(query) ||
+                r.content.some(c => c.toLowerCase().includes(query))
+            );
+            renderCards(filtered);
+            document.getElementById('noResults').classList.toggle('d-none', filtered.length > 0);
+        });
+
+        function renderCards(data) {
+            const grid = document.getElementById('rightsGrid');
+            grid.innerHTML = data.map((item) => `
+                <div class="col-md-6 col-lg-4">
+                    <div class="card right-card shadow-sm">
+                        <img src="${item.img}" class="card-img-top" alt="${item.title}">
+                        <div class="card-body p-4 d-flex flex-column">
+                            <div class="icon-circle"><i class="fas ${item.icon}"></i></div>
+                            <small class="text-primary fw-bold text-uppercase">${item.cat}</small>
+                            <h4 class="fw-bold my-2">${item.title}</h4>
+                            <p class="text-muted small">Learn about your protections regarding ${item.title.toLowerCase()}.</p>
+                            <button class="btn btn-outline-primary mt-auto w-100 fw-bold" onclick="showDetailsByName('${item.title}')">View Full Rights</button>
+                        </div>
+                    </div>
+                </div>`).join('');
+        }
+
+        function showDetailsByName(title) {
+            const item = rightsData.find(r => r.title === title);
+            document.getElementById('modalTitle').innerText = item.title;
+            document.getElementById('modalBody').innerHTML = `
+                <div class="text-center mb-4">
+                     <img src="${item.img}" class="img-fluid rounded-4 shadow-sm" style="max-height: 250px; width: 100%; object-fit: cover;">
+                </div>
+                <h6 class="fw-bold mb-3 text-primary">Your Protected Rights:</h6>
+                <div class="list-group list-group-flush">
+                    ${item.content.map(p => `<div class="list-group-item border-0 px-0 d-flex align-items-start">
+                        <i class="fas fa-check-circle text-success me-3 mt-1"></i>
+                        <span>${p}</span>
+                    </div>`).join('')}
+                </div>`;
+            new bootstrap.Modal(document.getElementById('infoModal')).show();
+        }
+
+        // Updated toggle functionality to hide/show the icon button
+        function toggleChat() {
+            const win = document.getElementById('chat-window');
+            const toggle = document.getElementById('chat-toggle');
+            if (win.style.display === 'flex') {
+                win.style.display = 'none';
+                toggle.style.opacity = '1';
+                toggle.style.pointerEvents = 'auto';
+            } else {
+                win.style.display = 'flex';
+                toggle.style.opacity = '0';
+                toggle.style.pointerEvents = 'none';
+            }
+        }
+
+        function handleInput() {
+            const input = document.getElementById('userQuery');
+            const val = input.value;
+            if(!val.trim()) return;
+            addChatMessage(val, 'user-msg');
+            findBestResponse(val);
+            input.value = '';
+        }
+
+        function addChatMessage(text, className) {
+            const msgBox = document.getElementById('chat-messages');
+            const div = document.createElement('div');
+            div.className = className;
+            div.innerHTML = text;
+            msgBox.appendChild(div);
+            msgBox.scrollTop = msgBox.scrollHeight;
+        }
+
+        function findBestResponse(userInput) {
+            const input = userInput.toLowerCase();
+            let bestMatch = null;
+            let highestScore = 0;
+            situationData.forEach(sit => {
+                const keywords = sit.label.toLowerCase().split(' ');
+                let score = 0;
+                keywords.forEach(word => { if (word.length > 3 && input.includes(word)) score++; });
+                if (score > highestScore) { highestScore = score; bestMatch = sit; }
+            });
+            setTimeout(() => {
+                const reply = bestMatch && highestScore > 0 ? bestMatch.response : "I'm not sure. Try asking about landlords, bosses, police, or school safety.";
+                addChatMessage(reply, 'bot-msg');
+            }, 600);
+        }
+
+        function setupQuickActions() {
+            const container = document.getElementById('quick-actions');
+            situationData.slice(0, 4).forEach(sit => {
+                const btn = document.createElement('button');
+                btn.className = "btn btn-outline-primary btn-sm quick-btn";
+                btn.innerText = sit.label;
+                btn.onclick = () => {
+                    addChatMessage(sit.label, 'user-msg');
+                    setTimeout(() => addChatMessage(sit.response, 'bot-msg'), 500);
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        renderCards(rightsData);
+        setupQuickActions();
+    </script>
+</body>
+</html>
